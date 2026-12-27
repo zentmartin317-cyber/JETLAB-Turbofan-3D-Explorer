@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111d">
+  <meta name="description" content="Interaktives 3D-Lernsystem zum Aufbau und zur Funktionsweise eines High-Bypass-Turbofan-Triebwerks.">
+  <title>JETLAB // Interaktives Turbofan-System</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="brand-copy"><div class="brand-name">JET<span>LAB</span></div><div class="brand-subtitle">PROPULSION SYSTEMS / 3D EXPLORER</div></div>
+      </div>
+      <div class="topbar-center"><span class="top-pill live-dot">INTERACTIVE MODEL</span><span class="top-divider"></span><span class="top-meta">TWO-SPOOL / HIGH-BYPASS TURBOFAN</span></div>
+      <div class="topbar-actions">
+        <button id="mobilePartsButton" class="icon-button mobile-only" title="Bauteilliste öffnen" aria-label="Bauteilliste öffnen">☷</button>
+        <button id="mobileInfoButton" class="icon-button mobile-only mobile-info-action" title="Bauteilinformationen öffnen" aria-label="Bauteilinformationen öffnen">ⓘ</button>
+        <button id="glossaryButton" class="top-action" title="Fachbegriffe und Einheiten erklären">Begriffe <span>⌄</span></button>
+        <button id="learnButton" class="top-action learn-action" title="Geführte Erklärung der Triebwerksfunktion starten"><span class="action-spark">✦</span> Lernmodus</button>
+        <button id="fullscreenButton" class="top-action" title="Ansicht im Vollbild öffnen">Vollbild <span>⛶</span></button>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <aside class="parts-panel panel">
+        <div class="panel-heading">
+          <div><div class="eyebrow">ASSEMBLY INDEX</div><h2>Bauteile</h2></div>
+          <span id="partsCount" class="count-badge">0 / 0</span>
+        </div>
+        <label class="search-box"><span class="search-icon">⌕</span><input id="searchParts" type="search" placeholder="Bauteil suchen …" autocomplete="off"><kbd>/</kbd></label>
+        <label class="filter-label" for="categoryFilter">BAUGRUPPE FILTERN</label>
+        <select id="categoryFilter" class="dark-select"><option value="Alle">Alle Baugruppen</option></select>
+        <div class="list-caption"><span>BAUTEILVERZEICHNIS</span><span>◉ SICHTBARKEIT</span></div>
+        <div id="partsList" class="parts-list" aria-label="Liste der Triebwerksbauteile"></div>
+        <div class="panel-footnote"><span class="tiny-led"></span> Bauteil auswählen · Auge zum Ein-/Ausblenden</div>
+      </aside>
+
+      <section class="viewer-column">
+        <div class="viewer-toolbar">
+          <div class="viewer-title"><span class="status-square"></span><span id="viewName">Gesamtansicht</span><span class="view-separator">/</span><span>3D ASSEMBLY VIEW</span></div>
+          <div class="view-switches" role="group" aria-label="Darstellungsmodus">
+            <button data-view="assembled" class="view-button active" title="Vollständiges Triebwerk mit Gehäuse">Gesamt</button>
+            <button data-view="cutaway" class="view-button" title="Eine Gehäusehälfte entfernen und Längsaufbau zeigen">Längsschnitt</button>
+            <button data-view="cross" class="view-button" title="Querschnitt entlang der Triebwerksachse">Querschnitt</button>
+            <button data-view="schematic" class="view-button" title="Gehäuse zurücknehmen und technische Baugruppen betonen">Technisch</button>
+          </div>
+        </div>
+        <div id="engineViewport" class="engine-viewport">
+          <div class="viewport-corner top-left"><div class="coordinate-label">JETLAB / MODEL 02</div><div class="coordinate-sub">GENERIC TURBOFAN ARCHITECTURE</div></div>
+          <div class="viewport-corner top-right"><span class="view-chip"><span class="tiny-led"></span> WEBGL ACTIVE</span></div>
+          <div class="viewport-corner bottom-left"><div class="axis-key"><span>X</span> LÄNGSACHSE <i></i><span>Y</span> VERTIKAL</div><div class="interaction-hint">Ziehen: drehen · Mausrad: zoomen · Rechts ziehen: verschieben · Doppelklick: fokussieren</div></div>
+          <div class="viewport-corner bottom-right"><button id="resetCamera" class="reset-button" title="Kamera und Explosionsansicht zurücksetzen">↺ Ansicht zurücksetzen</button></div>
+          <div id="partTooltip" class="part-tooltip"><div id="tooltipTitle" class="tooltip-title"></div><div id="tooltipText" class="tooltip-text"></div><div class="tooltip-foot">KLICKEN FÜR TECHNISCHE DETAILS</div></div>
+          <div id="hintToast" class="hint-toast" role="status"></div>
+          <div class="orientation-label">FRONT <span>←</span> REAR</div>
+        </div>
+        <div class="camera-strip">
+          <span class="strip-label">KAMERA</span>
+          <button data-camera="iso" class="camera-button active" title="Isometrische Ansicht">ISO</button>
+          <button data-camera="side" class="camera-button" title="Seitliche Ansicht entlang der Triebwerksachse">SIDE</button>
+          <button data-camera="front" class="camera-button" title="Blick von vorne in den Einlauf">FRONT</button>
+          <button data-camera="rear" class="camera-button" title="Blick von hinten auf den Austritt">REAR</button>
+          <button data-camera="top" class="camera-button" title="Ansicht von oben">TOP</button>
+          <button data-camera="underside" class="camera-button" title="Ansicht von unten">BOTTOM</button>
+          <span class="strip-spacer"></span>
+          <span class="flow-legend"><i class="legend-dot core"></i>KERNLUFT <i class="legend-dot bypass"></i>BYPASS <i class="legend-dot hot"></i>HEISSGAS</span>
+        </div>
+      </section>
+
+      <aside class="info-panel panel">
+        <div class="panel-heading inspector-heading">
+          <div><div class="eyebrow">COMPONENT INSPECTOR</div><h2>Bauteilinfo</h2></div>
+          <span class="inspect-icon">⌗</span>
+        </div>
+        <div class="selected-part-card">
+          <div class="selected-kicker"><span class="tiny-led"></span><span id="inspectorCategory">Einlass & Fan</span></div>
+          <h3 id="inspectorName">Fan-Rotor und Fan-Schaufeln</h3>
+          <p id="inspectorSummary" class="selected-summary"></p>
+        </div>
+        <div class="inspector-scroll">
+          <section class="info-section"><div class="section-label"><span>01</span> TECHNISCHE BESCHREIBUNG</div><p id="inspectorDescription"></p></section>
+          <section class="info-section"><div class="section-label"><span>02</span> AUFGABE & FUNKTION</div><p id="inspectorFunction"></p></section>
+          <section class="info-section"><div class="section-label"><span>03</span> POSITION IM TRIEBWERK</div><p id="inspectorPosition"></p></section>
+          <section class="info-section"><div class="section-label"><span>04</span> SYSTEMVERBINDUNG</div><p id="inspectorRelation"></p></section>
+          <section class="info-section"><div class="section-label"><span>05</span> MATERIAL / WERKSTOFF</div><p id="inspectorMaterial"></p></section>
+          <section class="info-section note-section"><div class="section-label"><span>06</span> TECHNISCHE BESONDERHEIT</div><p id="inspectorNotes"></p></section>
+          <section class="info-section related-section"><div class="section-label"><span>↗</span> VERKNÜPFTE BAUTEILE</div><div id="relatedParts" class="related-parts"></div></section>
+        </div>
+        <div class="inspector-footer"><span>AKTIV AUSGEWÄHLT</span><strong id="selectedPartMini">Fan-Rotor und Fan-Schaufeln</strong></div>
+      </aside>
+
+      <section class="bottom-dock">
+        <div class="telemetry-panel">
+          <div class="telemetry-heading"><div><span class="eyebrow">LIVE SYSTEM TELEMETRY</span><h2>Betriebsparameter</h2></div><span class="sim-tag">SIMULATIONSWERTE</span></div>
+          <div class="metric-grid">
+            <div class="metric-card"><div class="metric-label">FAN / N1 <span>LOW SPOOL</span></div><div id="metricFan" class="metric-value">0 rpm</div><div class="metric-track"><i id="fanMetricBar"></i></div></div>
+            <div class="metric-card"><div class="metric-label">LP-SPOOL <span>LPT → FAN</span></div><div id="metricLP" class="metric-value">0 rpm</div><div class="metric-track"><i id="lpMetricBar" class="lp-fill"></i></div></div>
+            <div class="metric-card"><div class="metric-label">HP-SPOOL <span>HPT → HPC</span></div><div id="metricHP" class="metric-value">0 rpm</div><div class="metric-track"><i id="hpMetricBar" class="hp-fill"></i></div></div>
+            <div class="metric-card"><div class="metric-label">SIM. SCHUB <span>ILLUSTRATIV</span></div><div id="metricThrust" class="metric-value">0,0 kN</div><div class="metric-track"><i id="thrustMetricBar" class="thrust-fill"></i></div></div>
+            <div class="metric-card"><div class="metric-label">GASTEMPERATUR <span>INDIKATOR</span></div><div id="metricEGT" class="metric-value">190 °C</div><div class="metric-track"><i id="tempMetricBar" class="temp-fill"></i></div></div>
+            <div class="metric-card"><div class="metric-label">DRUCKVERHÄLTNIS <span>KERN / MODELL</span></div><div id="metricPR" class="metric-value">1,0 : 1</div><div class="metric-track"><i id="pressureMetricBar" class="pressure-fill"></i></div></div>
+          </div>
+          <div class="telemetry-disclaimer">Alle Werte sind didaktische Modellwerte ohne Bezug zu einem konkreten Triebwerkstyp oder einer zertifizierten Betriebsgrenze.</div>
+        </div>
+
+        <div class="control-panel">
+          <div class="control-main-row">
+            <div class="power-control"><button id="powerButton" class="power-button"><span class="control-icon">▶</span> Triebwerk starten</button><div class="power-status"><span id="engineState" class="state-text">GESTOPPT</span><div class="power-progress"><i id="powerBar"></i></div><span id="powerReadout">0 %</span></div></div>
+            <div class="range-control throttle-control"><div class="range-heading"><label for="throttleSlider">LEISTUNGSHEBEL / THROTTLE</label><strong id="throttleValue">68 %</strong></div><input id="throttleSlider" type="range" title="Simuliert die angeforderte Triebwerksleistung von Idle bis zum oberen Modellwert" min="0" max="100" value="68"><div class="range-scale"><span>IDLE</span><span>MAX MODEL</span></div></div>
+            <div class="range-control explode-control"><div class="range-heading"><label for="explodeSlider">EXPLOSIONSANSICHT</label><strong id="explodeValue">0 %</strong></div><input id="explodeSlider" type="range" title="Verschiebt die Baugruppen entlang ihrer Explosionsvektoren" min="0" max="100" value="0"><div class="range-scale"><span>ASSEMBLED</span><span>EXPLODED</span></div></div>
+            <button id="explodeButton" class="secondary-control" title="Zwischen montierter und Explosionsansicht wechseln">Explode <span>↗</span></button>
+          </div>
+          <div class="control-sub-row">
+            <label class="switch-control" title="Animierte Partikel für Kern- und Bypassstrom anzeigen"><input id="flowToggle" type="checkbox" checked><span class="switch"></span><span>Luftströmung</span></label>
+            <label class="switch-control" title="Symbolische Flammenanimation in der Brennkammer anzeigen"><input id="combustionToggle" type="checkbox" checked><span class="switch"></span><span>Verbrennung</span></label>
+            <div class="range-control shell-control"><div class="range-heading"><label for="shellSlider">GEHÄUSE-TRANSPARENZ</label><strong id="shellValue">18 %</strong></div><input id="shellSlider" type="range" title="Regelt die Sichtbarkeit der äußeren Gondel" min="3" max="82" value="18"></div>
+            <label class="switch-control performance-switch" title="Reduziert Pixelauflösung und Partikeldichte für schwächere Computer"><input id="performanceToggle" type="checkbox"><span class="switch"></span><span>Performance-Modus</span></label>
+            <div class="control-shortcuts"><span><kbd>SPACE</kbd> Start / Stop</span><span><kbd>R</kbd> Reset</span></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="mobileBackdrop" class="mobile-backdrop"></div>
+
+    <div id="learningModal" class="modal-layer" aria-hidden="true">
+      <section class="learning-dialog" role="dialog" aria-modal="true" aria-labelledby="lessonTitle">
+        <div class="modal-topline"><div><div class="eyebrow">GUIDED SYSTEM WALKTHROUGH</div><div class="modal-heading">Turbofan-Funktionsablauf</div></div><button id="lessonClose" class="modal-close" aria-label="Lernmodus schließen">×</button></div>
+        <div class="lesson-progress-track"><i id="lessonProgress"></i></div>
+        <div class="lesson-count"><span>SCHRITT <strong id="lessonNumber">1 / 10</strong></span><span>INTERAKTIVE 3D-ERKLÄRUNG</span></div>
+        <div class="lesson-body"><div class="lesson-visual"><div class="lesson-visual-ring">✦</div><div class="lesson-visual-caption">MODEL FOCUS</div></div><div class="lesson-copy"><div class="eyebrow">SYSTEM OPERATION</div><h2 id="lessonTitle">Luftaufnahme</h2><p id="lessonText"></p><div id="lessonFocus" class="lesson-focus"></div></div></div>
+        <div class="lesson-footer"><span class="lesson-tip">Das hervorgehobene Bauteil wird im 3D-Modell fokussiert.</span><div><button id="lessonBack" class="modal-secondary">← Zurück</button><button id="lessonNext" class="modal-primary">Nächster Schritt →</button></div></div>
+      </section>
+    </div>
+
+    <div id="glossaryModal" class="modal-layer" aria-hidden="true">
+      <section class="glossary-dialog" role="dialog" aria-modal="true" aria-labelledby="glossaryTitle">
+        <div class="modal-topline"><div><div class="eyebrow">REFERENCE / TERMINOLOGY</div><div id="glossaryTitle" class="modal-heading">Begriffe & Einheiten</div></div><button id="glossaryClose" class="modal-close" aria-label="Begriffe schließen">×</button></div>
+        <div id="glossaryContent" class="glossary-content"></div>
+        <div class="glossary-foot">Die Messwerte in dieser Anwendung sind illustrative Simulationswerte.</div>
+      </section>
+    </div>
+  </div>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
